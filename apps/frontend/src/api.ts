@@ -14,7 +14,8 @@ export const api = {
   stats:      ()                                 => get<Stats>('/stats'),
   filters:    ()                                 => get<Filters>('/filters'),
   portfolio:  ()                                 => get<Portfolio>('/portfolio'),
-  scraperStats: ()                               => get<ScraperStats>('/scraper/stats'),
+  scraperStats:  ()                              => get<ScraperStats>('/scraper/stats'),
+  simulation:    (id: string)                    => get<SimulationData>(`/strategies/${id}/simulation`),
 };
 
 export interface Strategy {
@@ -64,3 +65,19 @@ export interface Portfolio {
 export interface ScraperStats {
   scraped: number; converted: number; backtested: number;
 }
+
+export interface SimulationData {
+  symbol: string; class_name: string; oos_date: string;
+  dates: string[]; equity: number[]; benchmark: number[];
+  drawdown: number[]; signals: number[];
+  trades: {
+    entry_date: string; exit_date: string;
+    entry_price: number; exit_price: number;
+    direction: number; pnl: number;
+    equity_at_entry: number; equity_at_exit: number;
+  }[];
+  monthly: { date: string; return: number }[];
+  error?: string;
+}
+
+export const simulationCache = new Map<string, SimulationData>();

@@ -1,5 +1,20 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
+import { execFile } from 'child_process';
+import * as path from 'path';
 import { query } from './db';
+
+const RESEARCH_DIR = path.resolve(__dirname, '../../../..', 'trading-research');
+const SIMULATE_PY  = path.join(RESEARCH_DIR, 'simulate.py');
+
+function runSimulation(resultId: string): Promise<any> {
+  return new Promise((resolve, reject) => {
+    execFile('python3', [SIMULATE_PY, resultId], { cwd: RESEARCH_DIR, maxBuffer: 20 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (err) return reject(new Error(stderr || err.message));
+      try { resolve(JSON.parse(stdout)); }
+      catch (e) { reject(new Error('Parse failed: ' + stdout.slice(0, 300))); }
+    });
+  });
+}
 
 const STRATEGY_SQL = `
   SELECT
@@ -165,6 +180,11 @@ export class StrategiesController {
         sharpe: sr(eqW),
       },
     };
+  }
+
+  @Get('strategies/:id/simulation')
+  async getSimulation(@Param('id') id: string) {
+    return runSimulation(id);
   }
 
   @Get('scraper/stats')

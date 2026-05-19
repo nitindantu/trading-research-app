@@ -2,6 +2,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, Strategy } from '../api';
 import { Card, VerdictBadge, MiniBar, Spinner, SectionTitle, fmt, pct, colorClass } from '../components/ui';
+import SimulationChart from '../components/SimulationChart';
 import { ArrowLeft } from 'lucide-react';
 import Plot from 'react-plotly.js';
 
@@ -111,7 +112,12 @@ export default function StrategyDetail() {
         </div>
       </div>
 
-      {/* Charts row */}
+      {/* Simulation */}
+      <div className="mb-6">
+        <SimulationChart resultId={s.result_id} strategyName={s.name} />
+      </div>
+
+      {/* Score charts */}
       <div className="grid grid-cols-2 gap-4 mb-6">
         <Card className="p-3">
           <div className="text-xs text-muted uppercase tracking-wider mb-2">Score Profile</div>
