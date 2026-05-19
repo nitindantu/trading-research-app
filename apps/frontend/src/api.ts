@@ -15,7 +15,8 @@ export const api = {
   filters:    ()                                 => get<Filters>('/filters'),
   portfolio:  ()                                 => get<Portfolio>('/portfolio'),
   scraperStats:  ()                              => get<ScraperStats>('/scraper/stats'),
-  simulation:    (id: string)                    => get<SimulationData>(`/strategies/${id}/simulation`),
+  simulation:    (id: string, overrides?: string) => get<SimulationData>(`/strategies/${id}/simulation`, overrides ? { overrides } : undefined),
+  correlation:   ()                              => get<CorrelationData>('/correlation'),
 };
 
 export interface Strategy {
@@ -77,7 +78,24 @@ export interface SimulationData {
     equity_at_entry: number; equity_at_exit: number;
   }[];
   monthly: { date: string; return: number }[];
+  walk_forward?: {
+    window: number; is_start: string; is_end: string;
+    oos_start: string; oos_end: string;
+    sharpe: number; ann_return: number; max_drawdown: number; final_equity: number;
+  }[];
+  monte_carlo?: {
+    percentiles: { p5: number; p25: number; p50: number; p75: number; p95: number };
+    prob_profit: number; prob_ruin_20: number; prob_ruin_40: number; prob_2x: number;
+    median_final: number; paths_sample: number[][];
+  };
+  trade_calendar?: { date: string; pnl: number }[];
   error?: string;
+}
+
+export interface CorrelationData {
+  labels: string[];
+  matrix: number[][];
+  strategies: { name: string; symbol: string; category: string; inst_score: number }[];
 }
 
 export const simulationCache = new Map<string, SimulationData>();

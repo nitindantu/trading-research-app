@@ -1,12 +1,14 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, BarChart3, Briefcase, Activity, TrendingUp } from 'lucide-react';
+import { LayoutDashboard, BarChart3, Briefcase, Activity, TrendingUp, GitMerge, Network, Layers } from 'lucide-react';
 import { cn } from './ui';
 
 const links = [
-  { to: '/',            icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/strategies',  icon: BarChart3,       label: 'Strategies' },
-  { to: '/portfolio',   icon: Briefcase,        label: 'Portfolio' },
-  { to: '/pipeline',    icon: Activity,         label: 'Pipeline' },
+  { to: '/',             icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/strategies',   icon: BarChart3,       label: 'Strategies' },
+  { to: '/compare',      icon: Layers,          label: 'Compare' },
+  { to: '/portfolio',    icon: Briefcase,       label: 'Portfolio' },
+  { to: '/correlation',  icon: Network,         label: 'Correlation' },
+  { to: '/pipeline',     icon: Activity,        label: 'Pipeline' },
 ];
 
 export default function Sidebar() {

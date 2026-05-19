@@ -1,9 +1,10 @@
 import { useParams, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, Strategy } from '../api';
 import { Card, VerdictBadge, MiniBar, Spinner, SectionTitle, fmt, pct, colorClass } from '../components/ui';
 import SimulationChart from '../components/SimulationChart';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
 import Plot from 'react-plotly.js';
 
 const DARK = '#0d1117';
@@ -30,6 +31,88 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
     <div className="mb-6">
       <div className="text-muted text-[10px] uppercase tracking-widest mb-2 pb-1 border-b border-border">{title}</div>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5">{children}</div>
+    </div>
+  );
+}
+
+// Common param names in strategies — sliders let users test sensitivity
+const COMMON_PARAMS = [
+  { key: 'rsi_period', label: 'RSI Period', min: 5, max: 50, step: 1, default: 14 },
+  { key: 'fast_period', label: 'Fast MA', min: 5, max: 50, step: 1, default: 10 },
+  { key: 'slow_period', label: 'Slow MA', min: 20, max: 200, step: 5, default: 50 },
+  { key: 'atr_mult', label: 'ATR Mult', min: 0.5, max: 5, step: 0.5, default: 2 },
+];
+
+function ParamSliders({ resultId }: { resultId: string }) {
+  const [open, setOpen] = useState(false);
+  const [params, setParams] = useState<Record<string, number>>({});
+  const [overrideStr, setOverrideStr] = useState('');
+
+  const overrides = Object.keys(params).length > 0 ? JSON.stringify(params) : undefined;
+
+  const { data: sim, isLoading } = useQuery({
+    queryKey: ['simulation', resultId, overrideStr],
+    queryFn: () => api.simulation(resultId, overrideStr || undefined),
+    staleTime: Infinity,
+    enabled: !!overrideStr,
+  });
+
+  const apply = () => {
+    setOverrideStr(JSON.stringify(params));
+  };
+
+  return (
+    <div className="mb-6 bg-card border border-border rounded-lg overflow-hidden">
+      <button
+        onClick={() => setOpen(v => !v)}
+        className="flex items-center justify-between w-full px-4 py-3 hover:bg-white/5 transition-colors"
+      >
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal size={13} className="text-accent" />
+          <span className="text-xs font-bold text-[#e6edf3] uppercase tracking-wider">Parameter Sensitivity</span>
+          <span className="text-[10px] text-muted ml-1">— tweak params and re-run simulation</span>
+        </div>
+        {open ? <ChevronUp size={13} className="text-muted" /> : <ChevronDown size={13} className="text-muted" />}
+      </button>
+      {open && (
+        <div className="px-4 pb-4 border-t border-border">
+          <div className="grid grid-cols-2 gap-4 mt-3 sm:grid-cols-4">
+            {COMMON_PARAMS.map(p => (
+              <div key={p.key}>
+                <div className="flex justify-between text-[10px] mb-1">
+                  <span className="text-muted">{p.label}</span>
+                  <span className="text-accent font-bold">{params[p.key] ?? p.default}</span>
+                </div>
+                <input
+                  type="range" min={p.min} max={p.max} step={p.step}
+                  value={params[p.key] ?? p.default}
+                  onChange={e => setParams(prev => ({ ...prev, [p.key]: Number(e.target.value) }))}
+                  className="w-full accent-[#58a6ff]"
+                />
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-3 mt-3">
+            <button
+              onClick={apply}
+              className="px-4 py-1.5 rounded bg-accent/10 border border-accent/30 text-accent text-xs hover:bg-accent/20 transition-colors"
+            >
+              Re-run Simulation
+            </button>
+            <button
+              onClick={() => { setParams({}); setOverrideStr(''); }}
+              className="text-xs text-muted hover:text-red transition-colors"
+            >
+              Reset
+            </button>
+            {isLoading && <span className="text-[10px] text-muted animate-pulse">running…</span>}
+            {sim && !sim.error && !isLoading && overrideStr && (
+              <span className="text-[10px] text-green">Final equity: {sim.equity?.at(-1)?.toFixed(1) ?? '—'}</span>
+            )}
+            {sim?.error && <span className="text-[10px] text-red">{sim.error}</span>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -116,6 +199,9 @@ export default function StrategyDetail() {
       <div className="mb-6">
         <SimulationChart resultId={s.result_id} strategyName={s.name} />
       </div>
+
+      {/* Parameter Sensitivity */}
+      <ParamSliders resultId={s.result_id} />
 
       {/* Score charts */}
       <div className="grid grid-cols-2 gap-4 mb-6">
